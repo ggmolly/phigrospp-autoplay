@@ -7,7 +7,7 @@ local BOT = [[<path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx=
   <path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" />]] -- lucide's bot
 
 local armed = false -- the toggle, off again at each launch
-local selector, button
+local screen, button
 local hooks, manager, pending, holding
 local autoplayed, result -- the song ended autoplayed, and its result screen
 
@@ -86,10 +86,11 @@ on("finish", function() autoplayed = hooks ~= nil end)
 on("leave", stop)
 
 on("scene", function(name)
-  selector, button, colours = nil, nil, nil
-  if name == "SongSelector" then selector = UE.Object.FindObjectOfType(CS.SongSelector) end
+  screen, button, colours = nil, nil, nil
   result = name == "LevelOver" and autoplayed and UE.Object.FindObjectOfType(CS.LevelOverControl) or nil
 end)
+
+on("songs", function(s) screen = s end)
 
 on("update", function()
   if result then
@@ -98,14 +99,15 @@ on("update", function()
     for i = 0, #ratings - 1 do ratings[i].transform.localEulerAngles = { 0, 0, 180 } end
     return
   end
-  if not selector or selector.SongItems._size == 0 then return end -- the list fills in after the scene starts
+  -- the song list fills in after the scene starts, chapter 8's screen shows no song until one is tapped
+  if not screen or not phigrospp.selected() then return end
   if not button then
-    button = ui.sideButton(selector.startButton, 2, ui.icon(BOT), function()
+    button = ui.sideButton(screen.play, 2, ui.icon(BOT), function()
       armed = not armed
       paint()
     end)
     paint()
   end
-  local playable = not selector.locked.activeSelf
+  local playable = not screen.locked()
   if button.activeSelf ~= playable then button:SetActive(playable) end
 end)
